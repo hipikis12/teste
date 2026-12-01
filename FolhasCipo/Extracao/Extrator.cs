@@ -422,7 +422,7 @@ public class Extrator
                     string.Join(", ", envolvidos.Select(i => _id.ObterPolicial(i).NomeGuerra)) + " | " +
                     (textoGrupo.Length > 140 ? textoGrupo[..140] : textoGrupo) +
                     " | secoes=" + (SecoesNumeradas(us) is { } sc ? string.Join(",", sc) : "não") +
-                    " | cabecalhos=" + string.Join(";", us.Where(u => u.Tipo == "par" && Regex.IsMatch(u.Txt, @"^\d{1,2}\s?\.")).Select(u => u.Txt.Length > 30 ? u.Txt[..30] : u.Txt)));
+                    " | unids=" + string.Join("¦", us.Select(u => u.Tipo[0] + (u.Assin ? "S" : "") + ":" + (u.Txt.Length > 22 ? u.Txt[..22] : u.Txt))) + " | cabecalhos=" + string.Join(";", us.Where(u => u.Tipo == "par" && Regex.IsMatch(u.Txt, @"^\d{1,2}\s?\.")).Select(u => u.Txt.Length > 30 ? u.Txt[..30] : u.Txt)));
                 var primeiro = us.FirstOrDefault(u => u.Tipo == "par");
                 bool documento = us.Any(u => u.Assin) ||
                                  (primeiro != null && DocStart.IsMatch(primeiro.Txt) && !primeiro.Txt.StartsWith("Comportamento"));
