@@ -69,9 +69,10 @@ foreach (var (txt, esperado) in new (string, int?)[] {
 }
 
 
-// ---- amostra BI 38: dois requerimentos e dois pareceres em sequência (nomes fictícios, texto/posições do BI real)
+// ---- amostras reais (nomes fictícios) para reproduzir problemas de segmentação
+void Amostra(string nomeJson, string titulo, List<Policial> ef)
 {
-    var linhasJson = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "amostras", "bi38_requerimentos.json")));
+    var linhasJson = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "amostras", nomeJson)));
     var bb = new PdfDocumentBuilder();
     var ff = bb.AddTrueTypeFont(File.ReadAllBytes(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Fonts), "arial.ttf")));
     var paginas = new Dictionary<int, UglyToad.PdfPig.Writer.PdfPageBuilder>();
@@ -81,32 +82,40 @@ foreach (var (txt, esperado) in new (string, int?)[] {
         if (!paginas.ContainsKey(pn)) { while (paginas.Count < pn) paginas[paginas.Count + 1] = bb.AddPage(595, 842); }
         paginas[pn].AddText(e.GetProperty("t").GetString()!, 8.5, new UglyToad.PdfPig.Core.PdfPoint(40, 842 - e.GetProperty("y").GetDouble()), ff);
     }
-    var cam38 = Path.Combine(Path.GetTempPath(), "bi38.pdf");
-    File.WriteAllBytes(cam38, bb.Build());
-    var ef = new List<Policial>
-    {
-        new() { Id = 1, PostoGrad = "CB PM", Quadro = "QPPM", Matricula = "100000000", Nome = "JOAQUIM ROCHA PIRES", NomeGuerra = "PIRES" },
-        new() { Id = 2, PostoGrad = "2º SGT PM", Quadro = "QPPM", Matricula = "100077002", Nome = "REINALDO SOUSA LIMA", NomeGuerra = "LIMA" },
-        new() { Id = 3, PostoGrad = "CB PM", Quadro = "QPPM", Matricula = "100096212", Nome = "ALMIR HENRIQUE COSTA", NomeGuerra = "ALMIR" },
-    };
+    var cam = Path.Combine(Path.GetTempPath(), titulo + ".pdf");
+    File.WriteAllBytes(cam, bb.Build());
     var lt = new LeitorPdf();
-    var its = lt.Ler(cam38);
+    var its = lt.Ler(cam);
     var sg = new Segmentador();
     var bs = sg.SepararBis(its, lt.IdsSei);
-    Console.WriteLine("=== BI38 amostra: BIs=" + string.Join(",", bs.Select(x => x.Numero)));
+    Console.WriteLine("=== " + titulo + " amostra: BIs=" + string.Join(",", bs.Select(x => x.Numero)));
     foreach (var bi in bs)
     {
         var atos = sg.Segmentar(bi, its);
-        Console.WriteLine($"=== BI38 atos: {atos.Count}");
+        Console.WriteLine($"=== {titulo} atos: {atos.Count}");
         foreach (var a in atos) Console.WriteLine($"  ato [{a.Secao}] itens={a.Itens.Count} assin={a.Assinatura.Count} 1o='{a.Itens.First().TextoCompleto[..Math.Min(50, a.Itens.First().TextoCompleto.Length)]}'");
         var rs = new Extrator(new Identificador(ef)).Processar(bi, atos);
         foreach (var p in rs.Publicacoes)
         {
-            var tx = string.Join(" ", p.Blocos.Where(x => x.Tipo == "p").Select(x => x.Texto));
-            Console.WriteLine($"  PM {p.PolicialId} | {p.Rotulo} | len={tx.Length} | {tx[..Math.Min(110, tx.Length)]} ... {tx[Math.Max(0, tx.Length - 90)..]}");
+            Console.WriteLine($"  PM {p.PolicialId} | {p.Rotulo}");
+            foreach (var bl in p.Blocos)
+                Console.WriteLine("     " + bl.Tipo + ": " + (bl.Tipo == "p" ? bl.Texto : $"[tabela {bl.Linhas?.Count}]"));
         }
     }
 }
+Amostra("bi38_requerimentos.json", "BI38", new List<Policial>
+{
+    new() { Id = 1, PostoGrad = "CB PM", Quadro = "QPPM", Matricula = "100000000", Nome = "JOAQUIM ROCHA PIRES", NomeGuerra = "PIRES" },
+    new() { Id = 2, PostoGrad = "2º SGT PM", Quadro = "QPPM", Matricula = "100077002", Nome = "REINALDO SOUSA LIMA", NomeGuerra = "LIMA" },
+    new() { Id = 3, PostoGrad = "CB PM", Quadro = "QPPM", Matricula = "100096212", Nome = "ALMIR HENRIQUE COSTA", NomeGuerra = "ALMIR" },
+});
+Amostra("bi35_atestados.json", "BI35", new List<Policial>
+{
+    new() { Id = 1, PostoGrad = "CB PM", Quadro = "QPPM", Matricula = "100093900", Nome = "ALCIDES DOS REIS TORRADO", NomeGuerra = "TORRADO" },
+    new() { Id = 2, PostoGrad = "1º TEN PM", Quadro = "QOPM", Matricula = "100083971", Nome = "LEANDRO COSTA DE JESUS", NomeGuerra = "LEANDRO" },
+    new() { Id = 3, PostoGrad = "1º TEN PM", Quadro = "QOAPM", Matricula = "100050916", Nome = "ANA LUCIA LEAL DA ROCHA", NomeGuerra = "ANA LUCIA" },
+    new() { Id = 4, PostoGrad = "CB PM", Quadro = "QPPM", Matricula = "100012345", Nome = "DANILO GUSTAVO JOSÉ SOUZA NOGUEIRA", NomeGuerra = "DANILO" },
+});
 
 var efetivo = new List<Policial>
 {
