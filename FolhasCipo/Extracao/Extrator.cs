@@ -227,7 +227,7 @@ public class Extrator
         return blocos;
     }
 
-    static readonly Regex TituloSecao = new(@"^\d{1,2}\.\s*[A-ZÀ-Ý][A-ZÀ-Ý ÇÃÕ\-/]{3,40}:?$", O);
+    static readonly Regex TituloSecao = new(@"^\d{1,2}\s?\.\s*[A-ZÀ-Ý][A-ZÀ-Ý ÇÃÕ\-/]{3,40}:?$", O);
 
     /// <summary>Índices (unidade) onde começam as seções numeradas "1. RELATÓRIO", "2. INFORMAÇÃO"…; null se o documento não é assim.</summary>
     static List<int>? SecoesNumeradas(List<Unidade> us)
