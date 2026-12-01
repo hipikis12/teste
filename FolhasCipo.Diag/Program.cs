@@ -109,6 +109,10 @@ Amostra("bi38_requerimentos.json", "BI38", new List<Policial>
     new() { Id = 2, PostoGrad = "2º SGT PM", Quadro = "QPPM", Matricula = "100077002", Nome = "REINALDO SOUSA LIMA", NomeGuerra = "LIMA" },
     new() { Id = 3, PostoGrad = "CB PM", Quadro = "QPPM", Matricula = "100096212", Nome = "ALMIR HENRIQUE COSTA", NomeGuerra = "ALMIR" },
 });
+Amostra("bi38_parecer_secoes.json", "PARECER", new List<Policial>
+{
+    new() { Id = 2, PostoGrad = "2º SGT PM", Quadro = "QPPM", Matricula = "100077002", Nome = "REINALDO SOUSA LIMA", NomeGuerra = "LIMA" },
+});
 Amostra("bi35_atestados.json", "BI35", new List<Policial>
 {
     new() { Id = 1, PostoGrad = "CB PM", Quadro = "QPPM", Matricula = "100093900", Nome = "ALCIDES DOS REIS TORRADO", NomeGuerra = "TORRADO" },
