@@ -108,7 +108,8 @@ public class Extrator
             bool sig = it.Assinatura;
             bool novoPar = cur == null || cur.Tipo == "table" || prev == null || prev.EhTabela
                            || (prev.Pagina == it.Pagina && it.Y - prev.Y > lg * 1.3)
-                           || Art.IsMatch(t) || sig != cur.Assin;
+                           || Art.IsMatch(t) || sig != cur.Assin
+                           || TituloSecaoLinha.IsMatch(t) || (prev != null && TituloSecaoLinha.IsMatch(prev.Texto.Trim()));
             var prevTxt = cur != null && cur.Tipo != "table" && cur.Linhas.Count > 0 ? cur.Linhas[^1] : "";
             bool entry = !sig && Segmentador.EntryStart.IsMatch(t) && Segmentador.RankRe.Matches(t).Count <= 1 && t.Length < 140
                          && !FimConector.IsMatch(prevTxt);
@@ -227,6 +228,7 @@ public class Extrator
         return blocos;
     }
 
+    static readonly Regex TituloSecaoLinha = new(@"^\d{1,2}\s?\.\s*[A-ZÀ-Ý][A-ZÀ-Ý ÇÃÕ\-/]{3,40}:?$", O);
     static readonly Regex TituloSecao = new(@"^(\d{1,2})\s?\.\s*[A-ZÀ-Ý]{4,}[A-ZÀ-Ý ÇÃÕ\-/]{0,36}(?:\s|:|$)", O);
 
     /// <summary>Parecer/informação em seções numeradas ("1. RELATÓRIO", "2. INFORMAÇÃO"…): devolve [início da seção 2, início da última seção]; null se não for assim.</summary>
@@ -421,8 +423,7 @@ public class Extrator
                 res.Diagnostico.Add($"[BI {bi.Numero:00}] seção={ato.Secao} | unidades={us.Count} | policiais=" +
                     string.Join(", ", envolvidos.Select(i => _id.ObterPolicial(i).NomeGuerra)) + " | " +
                     (textoGrupo.Length > 140 ? textoGrupo[..140] : textoGrupo) +
-                    " | secoes=" + (SecoesNumeradas(us) is { } sc ? string.Join(",", sc) : "não") +
-                    " | unids=" + string.Join("¦", us.Select(u => u.Tipo[0] + (u.Assin ? "S" : "") + ":" + (u.Txt.Length > 22 ? u.Txt[..22] : u.Txt))) + " | cabecalhos=" + string.Join(";", us.Where(u => u.Tipo == "par" && Regex.IsMatch(u.Txt, @"^\d{1,2}\s?\.")).Select(u => u.Txt.Length > 30 ? u.Txt[..30] : u.Txt)));
+                    " | secoes=" + (SecoesNumeradas(us) is { } sc ? string.Join(",", sc) : "não"));
                 var primeiro = us.FirstOrDefault(u => u.Tipo == "par");
                 bool documento = us.Any(u => u.Assin) ||
                                  (primeiro != null && DocStart.IsMatch(primeiro.Txt) && !primeiro.Txt.StartsWith("Comportamento"));
