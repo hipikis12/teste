@@ -95,6 +95,7 @@ void Amostra(string nomeJson, string titulo, List<Policial> ef)
         Console.WriteLine($"=== {titulo} atos: {atos.Count}");
         foreach (var a in atos) Console.WriteLine($"  ato [{a.Secao}] itens={a.Itens.Count} assin={a.Assinatura.Count} 1o='{a.Itens.First().TextoCompleto[..Math.Min(50, a.Itens.First().TextoCompleto.Length)]}'");
         var rs = new Extrator(new Identificador(ef)).Processar(bi, atos);
+        foreach (var d in rs.Diagnostico) Console.WriteLine("  DIAG " + d);
         foreach (var p in rs.Publicacoes)
         {
             Console.WriteLine($"  PM {p.PolicialId} | {p.Rotulo}");
