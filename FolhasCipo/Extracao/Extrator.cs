@@ -227,24 +227,24 @@ public class Extrator
         return blocos;
     }
 
-    static readonly Regex TituloSecao = new(@"^\d{1,2}\s?\.\s*[A-ZÀ-Ý][A-ZÀ-Ý ÇÃÕ\-/]{3,40}:?$", O);
+    static readonly Regex TituloSecao = new(@"^(\d{1,2})\s?\.\s*[A-ZÀ-Ý]{4,}[A-ZÀ-Ý ÇÃÕ\-/]{0,36}(?:\s|:|$)", O);
 
-    /// <summary>Índices (unidade) onde começam as seções numeradas "1. RELATÓRIO", "2. INFORMAÇÃO"…; null se o documento não é assim.</summary>
+    /// <summary>Parecer/informação em seções numeradas ("1. RELATÓRIO", "2. INFORMAÇÃO"…): devolve [início da seção 2, início da última seção]; null se não for assim.</summary>
     static List<int>? SecoesNumeradas(List<Unidade> us)
     {
         if (us.Any(u => u.Tipo == "par" && !u.Assin && Art.IsMatch(u.Txt))) return null;
-        var idx = new List<int>();
-        int esperado = 1;
+        var pos = new Dictionary<int, int>();
+        int esperado = 2;
         for (int k = 0; k < us.Count; k++)
         {
-            if (us[k].Tipo != "par" || us[k].Assin || !TituloSecao.IsMatch(us[k].Txt.Trim())) continue;
-            var n = int.Parse(Regex.Match(us[k].Txt, @"^\d+").Value);
-            if (n != esperado) continue;
-            idx.Add(k);
+            if (us[k].Tipo != "par" || us[k].Assin) continue;
+            var m = TituloSecao.Match(us[k].Txt.Trim());
+            if (!m.Success || int.Parse(m.Groups[1].Value) != esperado) continue;
+            pos[esperado] = k;
             esperado++;
         }
-        if (idx.Count < 3) return null;
-        return idx;
+        if (pos.Count < 2) return null; // precisa de pelo menos as seções 2 e 3 (e a 1 como abertura)
+        return new List<int> { 0, pos[2], pos[esperado - 1] };
     }
 
     List<Peca> Trecho(List<Unidade> us, int P, bool documento)
@@ -257,7 +257,7 @@ public class Extrator
             // documento em seções numeradas (parecer, informação...): cabeçalho + 1ª seção + última seção; o meio vira (...)
             for (int k = 0; k < us.Count; k++)
             {
-                bool meio = k >= secoes[1] && k < secoes[^1];
+                bool meio = k >= secoes[1] && k < secoes[2];
                 if (meio) continue;
                 var u = us[k];
                 if (u.Tipo == "entry" && !u.Todos.Contains(P)) continue;
