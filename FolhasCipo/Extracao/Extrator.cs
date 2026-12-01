@@ -23,7 +23,7 @@ public class ResultadoBi
 public class Extrator
 {
     const RegexOptions O = RegexOptions.Compiled;
-    static readonly Regex Art = new(@"^\s*(Art\.?|Artigo|ART\.?|Art)\s*\d", O | RegexOptions.IgnoreCase);
+    static readonly Regex Art = new(@"^\s*(Art\.?|Artigo|ART\.?)\s*\d", O);
     static readonly Regex DivArtigo = new(@"(?<=[\.\);:\]])\s+(?=Art(?:igo)?\.?\s*\d+\s*[ºo°]?(?!\w))", O);
     static readonly Regex HeaderWords = new(@"\b(NOME|Nome Completo|Grad|GRAD|Graduação|Posto/Graduação|Matrícula|MATRÍCULA)\b", O);
     static readonly Regex InlineSig = new(@"(?:No Impedimento\s+)?\b[A-ZÀ-Ý][A-ZÀ-Ý'´ ]{5,}?\s*[-–]\s*(?:\d[ºª°]\s*TEN|TEN\s?CEL|TEN|CAP|MAJ|CEL|CORONEL|SUB\s?TEN|ST)\b\s*(?:QOPM|QOAPM|QOPMS|PM|QOA PM)?", O);
@@ -227,11 +227,50 @@ public class Extrator
         return blocos;
     }
 
+    static readonly Regex TituloSecao = new(@"^\d{1,2}\.\s*[A-ZÀ-Ý][A-ZÀ-Ý ÇÃÕ\-/]{3,40}:?$", O);
+
+    /// <summary>Índices (unidade) onde começam as seções numeradas "1. RELATÓRIO", "2. INFORMAÇÃO"…; null se o documento não é assim.</summary>
+    static List<int>? SecoesNumeradas(List<Unidade> us)
+    {
+        if (us.Any(u => u.Tipo == "par" && !u.Assin && Art.IsMatch(u.Txt))) return null;
+        var idx = new List<int>();
+        int esperado = 1;
+        for (int k = 0; k < us.Count; k++)
+        {
+            if (us[k].Tipo != "par" || us[k].Assin || !TituloSecao.IsMatch(us[k].Txt.Trim())) continue;
+            var n = int.Parse(Regex.Match(us[k].Txt, @"^\d+").Value);
+            if (n != esperado) continue;
+            idx.Add(k);
+            esperado++;
+        }
+        if (idx.Count < 3) return null;
+        return idx;
+    }
+
     List<Peca> Trecho(List<Unidade> us, int P, bool documento)
     {
         var manter = new bool[us.Count];
         var linhasTab = new Dictionary<int, List<List<string>>>();
-        if (documento)
+        var secoes = documento ? SecoesNumeradas(us) : null;
+        if (secoes != null)
+        {
+            // documento em seções numeradas (parecer, informação...): cabeçalho + 1ª seção + última seção; o meio vira (...)
+            for (int k = 0; k < us.Count; k++)
+            {
+                bool meio = k >= secoes[1] && k < secoes[^1];
+                if (meio) continue;
+                var u = us[k];
+                if (u.Tipo == "entry" && !u.Todos.Contains(P)) continue;
+                if (u.Tipo == "table")
+                {
+                    var rk = u.Rows.Where((r, i) => u.Quem[i].Contains(P)).ToList();
+                    if (u.Rows.Count > 0 && rk.Count == 0 && u.Todos.Count > 0) continue;
+                    linhasTab[k] = u.Todos.Count > 0 ? rk : u.Rows;
+                }
+                manter[k] = true;
+            }
+        }
+        else if (documento)
         {
             var blocos = Artigos(us);
             var artIdx = Enumerable.Range(0, blocos.Count)
@@ -310,7 +349,7 @@ public class Extrator
         void Flush()
         {
             if (buf.Count == 0) return;
-            var t = TratamentoTexto.ReduzListaElogio(TratamentoTexto.LimpaSobreposicao(Texto.Limpa(Texto.Compacta(string.Join(" ", buf)))), nomeNorm);
+            var t = TratamentoTexto.ReduzListaElogio(TratamentoTexto.LimpaSobreposicao(TratamentoTexto.JuntaLetrasEspacadas(Texto.Limpa(Texto.Compacta(string.Join(" ", buf))))), nomeNorm);
             if (t.Length > 0 && t != "(...)") blocos.Add(Bloco.Paragrafo(t));
             buf.Clear();
         }

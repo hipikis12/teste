@@ -10,6 +10,11 @@ static class TratamentoTexto
     static readonly Regex EntradaPosto = new(@"(?=\b(?:CB|SD|ASP|ST|SUB ?TEN|CAP|MAJ|TEN ?CEL|CEL|[123]º SGT|[12]º TEN)\s+(?:QPPM|QOPM|QOAPM|QPPMS|QOPMS|QOA ?PM|QPM|PM)\b)", O);
     static readonly Regex ListaElogio = new(@"^(Elogio\s+(?:os|aos|as|às)\s+(?:Policiais\s+Militares|PPMM|militares)\s*)(.*?)(\s+(?:pelo|pela|pelos|pelas|por|em raz[ãa]o|devido|em virtude|que)\s.*)$", O | RegexOptions.Singleline);
 
+    static readonly Regex Espacada = new(@"(?<![A-Za-zÀ-ÿ])(R\s?E\s?S\s?O\s?L\s?V\s?E|R\s?E\s?S\s?O\s?L\s?V\s?O|D\s?E\s?C\s?R\s?E\s?T\s?A|O\s?B\s?J\s?E\s?T\s?O|R\s?E\s?S\s?O\s?L\s?V\s?E\s?M)(?![A-Za-zÀ-ÿ])", O);
+
+    /// <summary>Junta palavras de título escritas com letras espaçadas ("R E S O L V E:" → "RESOLVE:").</summary>
+    public static string JuntaLetrasEspacadas(string txt) => Espacada.Replace(txt, m => m.Value.Replace(" ", ""));
+
     /// <summary>Elogio coletivo: mantém só a entrada do próprio PM na lista de nomes e abrevia as demais com (...).</summary>
     public static string ReduzListaElogio(string txt, string nomeNorm)
     {
